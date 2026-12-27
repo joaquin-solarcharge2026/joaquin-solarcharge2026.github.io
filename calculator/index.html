@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calculator</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#EFF1F6">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EFF1F6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101116">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +20,12 @@
    PICTURE: the keypad itself, soft white keys, huge result on a white card
    COLOUR and TYPE: mist #EFF1F6, white, indigo #4F5BFF, orange #FF9500; SF/Inter
    LAYOUT: tabs top, display card, keypad; one column */
-:root{color-scheme:light;--bg:#EFF1F6;--ink:#0b0b12;--mute:#8E8E93;--k1:#fff;--k2:#E6E8FD;--op:#4F5BFF;--op2:#8A95FA;--acc:#FF9500;--card:#fff;--line:#E5E5EA;--sh:0 1px 2px #1b1f3b0f,0 6px 16px #1b1f3b12}
+:root{color-scheme:light dark;--op:#4F5BFF;--op2:#8A95FA;--acc:#FF9500;
+--bg:light-dark(#EFF1F6,#101116);--ink:light-dark(#0b0b12,#F2F3F7);--mute:light-dark(#8E8E93,#8B8D98);
+--k1:light-dark(#fff,#24252D);--k2:light-dark(#E6E8FD,#262A4D);--opink:light-dark(#4F5BFF,#A9B0FF);
+--k3:light-dark(#F7F8FB,#1B1C22);--k3ink:light-dark(#3a3d55,#C7C9D6);--card:light-dark(#fff,#1C1D24);
+--fill:light-dark(#F2F2F7,#2A2B33);--line:light-dark(#E5E5EA,#2C2D35);--tabline:light-dark(#D5D8E2,#34363F);--tabink:light-dark(#6C7080,#A3A6B4)}
+:root{--sh:0 1px 2px var(--sh1),0 6px 16px var(--sh2);--sh1:light-dark(#1b1f3b0f,#0006);--sh2:light-dark(#1b1f3b12,#0005)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"SF Pro Display",Inter;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;font-family:-apple-system,"SF Pro Display",Inter,system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center;align-items:flex-start}
@@ -35,7 +41,7 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 
 <style>
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tabs button{background:transparent;border:1.5px solid #D5D8E2;padding:9px 0;border-radius:999px;font-size:14px;font-weight:500;color:#6C7080;transition:background .25s,color .25s,border-color .25s}
+.tabs button{background:transparent;border:1.5px solid var(--tabline);padding:9px 0;border-radius:999px;font-size:14px;font-weight:500;color:var(--tabink);transition:background .25s,color .25s,border-color .25s}
 .tabs button[aria-selected=true]{background:var(--op);border-color:var(--op);color:#fff;font-weight:600;box-shadow:0 6px 16px #4F5BFF40}
 </style>
 <div class="tabs" role="tablist">
@@ -53,7 +59,7 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 .fxbox{width:100%;display:grid;gap:8px}
 .row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--sh);transition:box-shadow .25s,transform .2s;cursor:pointer}
 .row.on{box-shadow:0 0 0 2px var(--op),0 8px 22px #4F5BFF2e}
-.cur{background:#F2F2F7;border-radius:999px;padding:8px 10px;font-weight:600;font-size:16px;display:flex;gap:6px;align-items:center;flex:none}
+.cur{background:var(--fill);border-radius:999px;padding:8px 10px;font-weight:600;font-size:16px;display:flex;gap:6px;align-items:center;flex:none}
 .cur select{appearance:none;background:none;border:0;color:var(--ink);font:inherit;font-weight:600}
 .amt{flex:1;text-align:right;font-size:clamp(28px,9vw,40px);font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sym{color:var(--mute);font-size:.6em;margin-right:4px}
@@ -62,12 +68,12 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 .swap.spin{transform:rotate(180deg)}
 .cats{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
-.cats button{flex:none;background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;color:#6C7080;box-shadow:var(--sh)}
-.cats button[aria-pressed=true]{background:#E6E8FD;color:var(--op);font-weight:600}
+.cats button{flex:none;background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;color:var(--tabink);box-shadow:var(--sh)}
+.cats button[aria-pressed=true]{background:var(--k2);color:var(--opink);font-weight:600}
 .fxexpr{color:var(--mute);font-size:18px;min-height:0;padding:0 8px;word-break:break-all}
 .fxexpr:empty{display:none}
 .rate:disabled{color:var(--mute);cursor:default}
-.rate{background:none;color:var(--op);font-size:14px;font-weight:600;padding:8px 0;text-align:left}
+.rate{background:none;color:var(--opink);font-size:14px;font-weight:600;padding:8px 0;text-align:left}
 </style>
 <div class="disp" id="disp">
   <div class="expr" id="expr"></div>
@@ -87,16 +93,16 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 .k{height:var(--kh,72px);border-radius:999px;background:var(--k1);font-size:min(32px,calc(var(--kh,72px)*.42));font-weight:400;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);transition:transform .18s cubic-bezier(.3,1.5,.5,1),filter .18s,box-shadow .18s}
 .pad.sci .k{font-size:min(21px,calc(var(--kh,56px)*.38))}
 .k:active{transform:scale(.92);filter:brightness(.96);box-shadow:0 1px 2px #1b1f3b14}
-.k.f{background:var(--k2);color:var(--op);font-weight:500}
+.k.f{background:var(--k2);color:var(--opink);font-weight:500}
 .k.o{background:linear-gradient(135deg,var(--op),var(--op2));color:#fff;box-shadow:0 6px 16px #4F5BFF40}
 .k.eq{background:linear-gradient(135deg,#FF9500,#FFB340);box-shadow:0 6px 16px #FF950045}
-.k.s{background:#F7F8FB;color:#3a3d55;font-size:clamp(14px,4.4vw,18px)!important}
+.k.s{background:var(--k3);color:var(--k3ink);font-size:clamp(14px,4.4vw,18px)!important}
 .k.zero{grid-column:span 2;justify-content:flex-start;padding-left:9%}
 .note{color:var(--mute);font-size:12px;text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note:empty{display:none}
 .note{display:flex;align-items:center;justify-content:center;gap:6px}
 .note span{overflow:hidden;text-overflow:ellipsis}
-.rf{background:none;color:var(--op);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;flex:none;transition:transform .6s}
+.rf{background:none;color:var(--opink);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;flex:none;transition:transform .6s}
 .rf.spin{animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -113,9 +119,9 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 .panel p{color:var(--mute);font-size:13px;margin:0 0 12px}
 .rr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--line)}
 .rr label{flex:1;white-space:nowrap}
-.rr input{width:120px;background:#F2F2F7;border:0;border-radius:8px;padding:10px;color:var(--ink);font-size:16px;text-align:right}
+.rr input{width:120px;background:var(--fill);border:0;border-radius:8px;padding:10px;color:var(--ink);font-size:16px;text-align:right}
 .btns{display:flex;gap:10px;margin-top:14px}
-.btns button{flex:1;padding:13px;border-radius:999px;background:#7676801F;color:var(--op);font-weight:600}
+.btns button{flex:1;padding:13px;border-radius:999px;background:#7676801F;color:var(--opink);font-weight:600}
 .btns .go{background:var(--op);color:#fff}
 </style>
 <div class="sheet" id="sheet" hidden>
