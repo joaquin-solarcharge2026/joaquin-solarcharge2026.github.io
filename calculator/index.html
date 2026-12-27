@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#EFF1F6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calculator">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: soft, calm, tactile — matches Our Flights
+   IDEA: the iOS calculator, with a third face for money
+   PICTURE: the keypad itself, soft white keys, huge result on a white card
+   COLOUR and TYPE: mist #EFF1F6, white, indigo #4F5BFF, orange #FF9500; SF/Inter
+   LAYOUT: tabs top, display card, keypad; one column */
+:root{color-scheme:light;--bg:#EFF1F6;--ink:#0b0b12;--mute:#8E8E93;--k1:#fff;--k2:#E6E8FD;--op:#4F5BFF;--op2:#8A95FA;--acc:#FF9500;--card:#fff;--line:#E5E5EA;--sh:0 1px 2px #1b1f3b0f,0 6px 16px #1b1f3b12}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"SF Pro Display",Inter;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;font-family:-apple-system,"SF Pro Display",Inter,system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center;align-items:flex-start}
+.app{width:100%;max-width:440px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),12px) 16px max(env(safe-area-inset-bottom),16px)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tabs button{background:transparent;border:1.5px solid #D5D8E2;padding:9px 0;border-radius:999px;font-size:14px;font-weight:500;color:#6C7080;transition:background .25s,color .25s,border-color .25s}
+.tabs button[aria-selected=true]{background:var(--op);border-color:var(--op);color:#fff;font-weight:600;box-shadow:0 6px 16px #4F5BFF40}
+</style>
+<div class="tabs" role="tablist">
+  <button role="tab" data-m="basic" aria-selected="false">Basic</button>
+  <button role="tab" data-m="sci" aria-selected="false">Scientific</button>
+  <button role="tab" data-m="fx" aria-selected="true">Currency</button>
+  <button role="tab" data-m="un" aria-selected="false">Units</button>
+</div>
+
+<style>
+.disp{flex:1;margin:14px 0;background:var(--card);border-radius:22px;box-shadow:var(--sh);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:18px 18px 16px;min-height:120px;flex:1 0 auto;transition:all .3s}
+.disp.fxm{background:transparent;box-shadow:none;padding:4px 0}
+.expr{color:var(--mute);font-size:22px;min-height:30px;word-break:break-all;text-align:right}
+.res{font-size:clamp(44px,15vw,76px);font-weight:300;transition:transform .15s ease-out;line-height:1;letter-spacing:-1px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fxbox{width:100%;display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--sh);transition:box-shadow .25s,transform .2s;cursor:pointer}
+.row.on{box-shadow:0 0 0 2px var(--op),0 8px 22px #4F5BFF2e}
+.cur{background:#F2F2F7;border-radius:999px;padding:8px 10px;font-weight:600;font-size:16px;display:flex;gap:6px;align-items:center;flex:none}
+.cur select{appearance:none;background:none;border:0;color:var(--ink);font:inherit;font-weight:600}
+.amt{flex:1;text-align:right;font-size:clamp(28px,9vw,40px);font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sym{color:var(--mute);font-size:.6em;margin-right:4px}
+.mid{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);padding:0 4px}
+.swap{background:linear-gradient(135deg,var(--op),var(--op2));color:#fff;width:42px;height:42px;border-radius:50%;font-size:18px;box-shadow:0 6px 14px #4F5BFF40;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.swap.spin{transform:rotate(180deg)}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;color:#6C7080;box-shadow:var(--sh)}
+.cats button[aria-pressed=true]{background:#E6E8FD;color:var(--op);font-weight:600}
+.fxexpr{color:var(--mute);font-size:18px;min-height:0;padding:0 8px;word-break:break-all}
+.fxexpr:empty{display:none}
+.rate:disabled{color:var(--mute);cursor:default}
+.rate{background:none;color:var(--op);font-size:14px;font-weight:600;padding:8px 0;text-align:left}
+</style>
+<div class="disp" id="disp">
+  <div class="expr" id="expr"></div>
+  <div class="res" id="res">0</div>
+  <div class="fxbox" id="fx" hidden>
+    <div class="cats" id="cats" hidden></div>
+    <div class="fxexpr" id="fxExpr"></div>
+    <div class="row on" id="rowA"><span class="cur"><span id="flagA"></span><select id="selA" aria-label="From currency"></select></span><div class="amt" id="amtA"></div></div>
+    <div class="mid"><button class="rate" id="rateBtn"></button><button class="swap" id="swap" aria-label="Swap currencies">⇅</button></div>
+    <div class="row" id="rowB"><span class="cur"><span id="flagB"></span><select id="selB" aria-label="To currency"></select></span><div class="amt" id="amtB"></div></div>
+  </div>
+</div>
+
+<style>
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pad.sci{grid-template-columns:repeat(5,1fr);gap:9px}
+.k{height:var(--kh,72px);border-radius:999px;background:var(--k1);font-size:min(32px,calc(var(--kh,72px)*.42));font-weight:400;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);transition:transform .18s cubic-bezier(.3,1.5,.5,1),filter .18s,box-shadow .18s}
+.pad.sci .k{font-size:min(21px,calc(var(--kh,56px)*.38))}
+.k:active{transform:scale(.92);filter:brightness(.96);box-shadow:0 1px 2px #1b1f3b14}
+.k.f{background:var(--k2);color:var(--op);font-weight:500}
+.k.o{background:linear-gradient(135deg,var(--op),var(--op2));color:#fff;box-shadow:0 6px 16px #4F5BFF40}
+.k.eq{background:linear-gradient(135deg,#FF9500,#FFB340);box-shadow:0 6px 16px #FF950045}
+.k.s{background:#F7F8FB;color:#3a3d55;font-size:clamp(14px,4.4vw,18px)!important}
+.k.zero{grid-column:span 2;justify-content:flex-start;padding-left:9%}
+.note{color:var(--mute);font-size:12px;text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note:empty{display:none}
+</style>
+<div class="pad" id="pad"></div>
+<p class="note" id="note"></p>
+
+<style>
+.sheet{position:fixed;inset:0;background:#1b1f3b40;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet:not([hidden]) .panel{animation:up .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet[hidden]{display:none}
+.panel{background:var(--card);width:100%;max-width:440px;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px #1b1f3b26;padding:18px 16px max(env(safe-area-inset-bottom),18px);max-height:85vh;overflow:auto}
+.panel h2{font-size:20px;margin:0 0 4px}
+.panel p{color:var(--mute);font-size:13px;margin:0 0 12px}
+.rr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--line)}
+.rr label{flex:1;white-space:nowrap}
+.rr input{width:120px;background:#F2F2F7;border:0;border-radius:8px;padding:10px;color:var(--ink);font-size:16px;text-align:right}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;padding:13px;border-radius:999px;background:#7676801F;color:var(--op);font-weight:600}
+.btns .go{background:var(--op);color:#fff}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="rt">
+    <h2 id="rt">Exchange rates</h2>
+    <p id="rinfo">Value of 1 AUD in each currency.</p>
+    <div id="rlist"></div>
+    <div class="btns"><button id="reset">Use live rates</button><button class="go" id="done">Done</button></div>
+  </div>
+</div>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// 1 AUD = x
+const BASE={AUD:1,EUR:0.603,USD:0.675,GBP:0.505,JPY:105.8,NZD:1.16,CAD:0.945,CHF:0.565,CNY:4.88,HKD:5.25,SGD:0.88,MXN:12.4,INR:57.4,THB:23.6,IDR:10950};
+const META={AUD:['🇦🇺','$'],EUR:['🇪🇺','€'],USD:['🇺🇸','$'],GBP:['🇬🇧','£'],JPY:['🇯🇵','¥'],NZD:['🇳🇿','$'],CAD:['🇨🇦','$'],CHF:['🇨🇭','Fr'],CNY:['🇨🇳','¥'],HKD:['🇭🇰','$'],SGD:['🇸🇬','$'],MXN:['🇲🇽','$'],INR:['🇮🇳','₹'],THB:['🇹🇭','฿'],IDR:['🇮🇩','Rp']};
+const store={get(k,d){try{const v=localStorage.getItem('calc.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('calc.'+k,JSON.stringify(v))}catch(e){}}};
+let live=store.get('live',null);
+let DEF=Object.assign({},BASE,live?live.rates:{});
+let rates=Object.assign({},DEF,store.get('rates',{}));
+const rateNote=()=>{const c=Object.keys(store.get('rates',{})).length;if(c)return 'Using your edited rates';if(!live)return 'Approximate rates — connect to update';const t=new Date(live.fetched);return `Live rates (ECB) · ${live.date}${navigator.onLine?'':' · offline'}`};
+let mode=store.get('mode','fx');
+let A=store.get('A','AUD'),B=store.get('B','EUR');
+let fxIn='0',active='A',fxDone=false;
+let expr='',last='0',justEq=false,deg=store.get('deg',true);
+
+const fmt=(n,max=10)=>{if(!isFinite(n))return 'Error';const a=Math.abs(n);if(a!==0&&(a>=1e12||a<1e-7))return n.toExponential(5).replace('e+','e');return n.toLocaleString('en-AU',{maximumFractionDigits:max})};
+const fmtM=(n,c)=>isFinite(n)?n.toLocaleString('en-AU',{minimumFractionDigits:c==='JPY'||c==='IDR'?0:2,maximumFractionDigits:c==='JPY'||c==='IDR'?0:2}):'—';
+
+// ---------- safe parser ----------
+function evaluate(s){
+  let i=0;const t=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  const peek=()=>t[i],eat=c=>{if(t[i]===c){i++;return true}return false};
+  const toR=x=>deg?x*Math.PI/180:x,frR=x=>deg?x*180/Math.PI:x;
+  const F={sin:x=>Math.sin(toR(x)),cos:x=>Math.cos(toR(x)),tan:x=>Math.tan(toR(x)),asin:x=>frR(Math.asin(x)),acos:x=>frR(Math.acos(x)),atan:x=>frR(Math.atan(x)),ln:Math.log,log:Math.log10,'√':Math.sqrt};
+  function expr(){let v=term();for(;;){if(eat('+'))v+=term();else if(eat('-'))v-=term();else return v}}
+  function term(){let v=pow();for(;;){if(eat('*'))v*=pow();else if(eat('/'))v/=pow();else if(peek()==='('||/[a-zπe√]/.test(peek()||''))v*=pow();else return v}}
+  function pow(){let v=unary();if(eat('^'))v=Math.pow(v,pow());return v}
+  function unary(){if(eat('-'))return -unary();if(eat('+'))return unary();return post()}
+  function post(){let v=atom();for(;;){if(eat('!'))v=fact(v);else if(eat('%'))v/=100;else if(eat('²'))v*=v;else return v}}
+  function atom(){
+    if(eat('(')){const v=expr();eat(')');return v}
+    if(eat('π'))return Math.PI;
+    for(const n of Object.keys(F).sort((a,b)=>b.length-a.length)){if(t.startsWith(n,i)){i+=n.length;return F[n](n==='√'?post():atom())}}
+    if(eat('e'))return Math.E;
+    const m=t.slice(i).match(/^\d*\.?\d+(?:E[+-]?\d+)?|^\d+\./);if(m){i+=m[0].length;return parseFloat(m[0])}
+    throw 0;
+  }
+  const fact=n=>{if(n<0||n%1||n>170)return NaN;let r=1;for(let k=2;k<=n;k++)r*=k;return r};
+  const open=(t.match(/\(/g)||[]).length-(t.match(/\)/g)||[]).length;
+  const v=expr();if(i<t.length&&!(open>0))throw 0;return v;
+}
+const tryEval=s=>{try{const v=evaluate(s);return v}catch(e){return null}};
+
+// ---------- keypads ----------
+const BASIC=[['AC','f'],['±','f'],['%','f'],['÷','o'],['7'],['8'],['9'],['×','o'],['4'],['5'],['6'],['−','o'],['1'],['2'],['3'],['+','o'],['0','zero'],['.'],['=','o']];
+const SCI=[['(','s'],[')','s'],['x²','s'],['xʸ','s'],['√','s'],['sin','s'],['cos','s'],['tan','s'],['ln','s'],['log','s'],['π','s'],['e','s'],['x!','s'],['1/x','s'],['DEG','s'],['AC','f'],['±','f'],['%','f'],['⌫','f'],['÷','o'],['7'],['8'],['9'],['×','o'],['−','o'],['4'],['5'],['6'],['+','o'],['=','o'],['1'],['2'],['3'],['0'],['.']];
+const FX=[['AC','f'],['⌫','f'],['%','f'],['÷','o'],['7'],['8'],['9'],['×','o'],['4'],['5'],['6'],['−','o'],['1'],['2'],['3'],['+','o'],['0','zero'],['.'],['=','o']];
+
+function renderPad(){
+  const keys=mode==='basic'?BASIC:mode==='sci'?SCI:FX;
+  const pad=$('pad');pad.className='pad'+(mode==='sci'?' sci':'');
+  pad.innerHTML=keys.map(([k,c=''])=>{const lab=k==='DEG'?(deg?'DEG':'RAD'):k==='Rates'?'<span style="font-size:.55em">Rates</span>':k;if(k==='='||k==='⇅')c+=' eq';return `<button class="k ${c}" data-k="${k}">${k==='0'&&c==='zero'?'0':lab}</button>`}).join('');
+  if(mode==='basic'){pad.lastElementChild.previousElementSibling.style.gridColumn='3'}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
+  const cv=mode==='fx'||mode==='un';$('fx').hidden=!cv;$('disp').classList.toggle('fxm',cv);$('expr').hidden=$('res').hidden=cv;$('cats').hidden=mode!=='un';$('rateBtn').disabled=mode==='un';if(cv){fxIn='0';fxDone=false;active='A';fillSel()}
+  $('note').textContent=mode==='un'?'AU sizes: cup 250 mL, tbsp 20 mL':mode==='fx'?rateNote():mode==='sci'?`Angles in ${deg?'degrees':'radians'}.`:'';
+  draw();fit();
+}
+
+function fit(){
+  const pad=$('pad'),d=$('disp'),app=document.querySelector('.app');
+  const rows=mode==='sci'?7:5,cols=mode==='sci'?5:4,gap=parseFloat(getComputedStyle(pad).rowGap)||10;
+  d.style.flex='none';app.style.minHeight='0';pad.style.setProperty('--kh','0px');
+  const other=app.scrollHeight-pad.offsetHeight;
+  d.style.flex='';app.style.minHeight='';
+  const colW=(pad.clientWidth-gap*(cols-1))/cols;
+  const avail=(window.visualViewport?visualViewport.height:innerHeight)-other-2;
+  const kh=Math.max(40,Math.min(colW,(avail-gap*(rows-1))/rows));
+  pad.style.setProperty('--kh',kh+'px');shrinkAll();
+}
+const fitRO=new ResizeObserver(()=>fit());fitRO.observe(document.documentElement);
+
+function draw(){
+  if(mode==='fx'||mode==='un')return drawFx();
+  $('expr').textContent=expr||'';
+  const live=tryEval(expr);
+  $('res').textContent=justEq?last:(expr===''?'0':(live!==null&&isFinite(live)?fmt(live):last));
+  shrinkAll();
+}
+
+function press(k){
+  if(mode==='fx'||mode==='un')return fxPress(k);
+  const ops='+−×÷';
+  if(k==='AC'){expr='';last='0';justEq=false}
+  else if(k==='⌫'){expr=expr.replace(/(sin\(|cos\(|tan\(|ln\(|log\(|.)$/,'')}
+  else if(k==='='){const v=tryEval(expr);if(v!==null){last=fmt(v);$('expr').textContent=expr+' =';expr=String(+v.toPrecision(12));justEq=true;$('res').textContent=last;shrinkAll();const r=$('res');r.animate&&r.animate([{transform:'scale(.94)',opacity:.6},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});return}}
+  else{
+    if(justEq&&/^[\d.π(e√]|sin|cos|tan|ln|log/.test(k))expr='';
+    justEq=false;
+    if(ops.includes(k)){if(expr===''&&k!=='−')expr='0';if(ops.includes(expr.slice(-1)))expr=expr.slice(0,-1);expr+=k}
+    else if(k==='±'){const m=expr.match(/(\d*\.?\d+)$/);if(m){const s=expr.slice(0,-m[0].length);expr=s.endsWith('(-')?s.slice(0,-2)+m[0]:s+'(-'+m[0]}else expr+='(-'}
+    else if(k==='x²')expr+='²';else if(k==='xʸ')expr+='^';else if(k==='x!')expr+='!';
+    else if(k==='1/x')expr='1/('+(expr||'0')+')';
+    else if(k==='DEG'){deg=!deg;store.set('deg',deg);return renderPad()}
+    else if(['sin','cos','tan','ln','log'].includes(k))expr+=k+'(';
+    else if(k==='√')expr+='√';
+    else if(k==='.'){const m=expr.match(/[\d.]*$/)[0];if(!m.includes('.'))expr+=m===''?'0.':'.'}
+    else expr+=k;
+  }
+  draw();
+}
+
+// ---------- currency + units ----------
+const UN={Length:{km:1000,m:1,cm:.01,mm:.001,mi:1609.344,yd:.9144,ft:.3048,in:.0254,nmi:1852},
+Weight:{kg:1,g:.001,mg:1e-6,t:1000,lb:.45359237,oz:.028349523125,st:6.35029318},
+Temperature:{'°C':1,'°F':1,K:1},
+Volume:{L:1,mL:.001,'m³':1000,'cup (AU)':.25,'tbsp (AU)':.02,tsp:.005,'gal (US)':3.785411784,'gal (UK)':4.54609,'fl oz (US)':.0295735295625,'pint (UK)':.56826125},
+Area:{'m²':1,'cm²':1e-4,'km²':1e6,ha:1e4,acre:4046.8564224,'ft²':.09290304,'mi²':2589988.110336},
+Speed:{'km/h':1,'m/s':3.6,mph:1.609344,knot:1.852},
+Energy:{kWh:3.6e6,Wh:3600,MJ:1e6,kJ:1000,J:1,kcal:4184,cal:4.184},
+Time:{s:1,min:60,h:3600,day:86400,week:604800}};
+const DEFU={Length:['km','mi'],Weight:['kg','lb'],Temperature:['°C','°F'],Volume:['L','cup (AU)'],Area:['m²','ft²'],Speed:['km/h','mph'],Energy:['kWh','MJ'],Time:['h','min']};
+let cat=store.get('cat','Length'),upick=Object.assign({},DEFU,store.get('upick',{}));
+const isU=()=>mode==='un';
+const gA=()=>isU()?upick[cat][0]:A,gB=()=>isU()?upick[cat][1]:B;
+function sA(v){if(isU()){upick[cat]=[v,upick[cat][1]];store.set('upick',upick)}else{A=v;store.set('A',A)}}
+function sB(v){if(isU()){upick[cat]=[upick[cat][0],v];store.set('upick',upick)}else{B=v;store.set('B',B)}}
+const toC={'°C':x=>x,'°F':x=>(x-32)*5/9,K:x=>x-273.15},frC={'°C':x=>x,'°F':x=>x*9/5+32,K:x=>x+273.15};
+function conv(n,f,t){if(!isU())return n/rates[f]*rates[t];if(cat==='Temperature')return frC[t](toC[f](n));return n*UN[cat][f]/UN[cat][t]}
+const fmtU=n=>isFinite(n)?(+n.toPrecision(9)).toLocaleString('en-AU',{maximumFractionDigits:Math.abs(n)<1?8:4}):'—';
+const fmtV=(n,c)=>isU()?fmtU(n):fmtM(n,c);
+function fillSel(){const list=isU()?Object.keys(UN[cat]):Object.keys(rates);const o=list.map(c=>`<option value="${c}">${c}</option>`).join('');$('selA').innerHTML=o;$('selB').innerHTML=o;$('selA').value=gA();$('selB').value=gB();
+  $('cats').innerHTML=Object.keys(UN).map(c=>`<button data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')}
+function fxVal(){const v=tryEval(fxIn.replace(/[+−×÷^(]$/,''));return v!==null&&isFinite(v)?v:0}
+const hasOp=()=>/[+−×÷%]/.test(fxIn.replace(/^−/,''));
+function shrink(el){if(!el||el.hidden)return;el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&f>14){f-=1;el.style.fontSize=f+'px'}}
+function shrinkAll(){['amtA','amtB','res'].forEach(i=>shrink($(i)))}
+function drawFx(){
+  const a=gA(),b=gB(),n=fxVal();const from=active==='A'?a:b,to=active==='A'?b:a;
+  const out=conv(n,from,to);
+  const typed=!hasOp()&&!fxDone;
+  const shown=typed?fxIn.replace(/^(−?)(\d+)/,(m,s,d)=>s+Number(d).toLocaleString('en-AU')):fmtV(n,from);
+  const set=(el,c,txt)=>{el.textContent='';const sp=document.createElement('span');sp.className='sym';
+    if(isU()){el.append(txt);sp.textContent=' '+c;sp.style.marginLeft='6px';el.append(sp)}else{sp.textContent=META[c][1];el.append(sp,txt)}};
+  set($('amtA'),a,active==='A'?shown:fmtV(out,a));set($('amtB'),b,active==='B'?shown:fmtV(out,b));
+  const ex=$('fxExpr');ex.textContent=hasOp()?fxIn+(fxDone?' =':''):'';ex.style.textAlign='right';
+  if(active==='B')$('rowB').before(ex);else $('rowA').before(ex);
+  $('flagA').textContent=isU()?'':META[a][0];$('flagB').textContent=isU()?'':META[b][0];
+  $('rowA').classList.toggle('on',active==='A');$('rowB').classList.toggle('on',active==='B');
+  if(isU()){const one=cat==='Temperature'?0:1;$('rateBtn').textContent=`${one} ${a} = ${fmtU(conv(one,a,b))} ${b}`}
+  else{const r=rates[b]/rates[a];$('rateBtn').textContent=`1 ${a} = ${r.toLocaleString('en-AU',{maximumFractionDigits:4})} ${b}  ✎`}
+  shrinkAll();
+}
+function fxPress(k){
+  const ops='+−×÷';
+  if(k==='AC'){fxIn='0';fxDone=false}
+  else if(k==='⌫'){fxDone=false;fxIn=fxIn.length>1?fxIn.slice(0,-1):'0'}
+  else if(k==='='){if(hasOp()){fxDone=true;drawFx();fxIn=String(+fxVal().toFixed(6));return}}
+  else if(ops.includes(k)){fxDone=false;if(ops.includes(fxIn.slice(-1)))fxIn=fxIn.slice(0,-1);fxIn+=k}
+  else if(k==='%'){fxDone=false;if(/\d$/.test(fxIn))fxIn+='%'}
+  else{
+    if(fxDone){fxIn='0';fxDone=false}
+    const cur=fxIn.match(/[\d.]*$/)[0];
+    if(k==='.'){if(!cur.includes('.'))fxIn+=cur===''?'0.':'.'}
+    else if(cur.replace('.','').length<12){fxIn=fxIn==='0'?k:(cur==='0'?fxIn.slice(0,-1)+k:fxIn+k)}
+  }
+  drawFx();
+}
+function swap(){$('swap').classList.toggle('spin');const a=gA(),b=gB();sA(b);sB(a);fillSel();drawFx()}
+function pick(side){const n=fxVal();fxDone=false;const cur=active==='A'?gA():gB(),oth=active==='A'?gB():gA();if(active!==side){const v=conv(n,cur,oth);fxIn=v?String(+v.toPrecision(10)):'0';active=side}drawFx()}
+
+function openRates(){
+  $('rlist').innerHTML=Object.keys(rates).filter(c=>c!=='AUD').map(c=>`<div class="rr"><label for="r_${c}">${META[c][0]} ${c}</label><input id="r_${c}" inputmode="decimal" value="${rates[c]}"></div>`).join('');
+  $('rinfo').textContent=live?`Value of 1 AUD in each currency. Live rates from the European Central Bank, ${live.date}. Edit any to match your bank or Wise; “Use live rates” undoes your edits.`:'Value of 1 AUD in each currency. Approximate rates — they update automatically when you are online.';
+  $('sheet').hidden=false;
+}
+async function loadRates(){try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=AUD&symbols='+Object.keys(BASE).filter(c=>c!=='AUD').join(','),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.rates)return;live={date:j.date,rates:j.rates,fetched:Date.now()};store.set('live',live);DEF=Object.assign({},BASE,j.rates);rates=Object.assign({},DEF,store.get('rates',{}));if(mode==='fx'){$('note').textContent=rateNote();drawFx()}}catch(e){}}
+function closeRates(){document.querySelectorAll('#rlist input').forEach(i=>{const v=parseFloat(i.value);if(v>0)rates[i.id.slice(2)]=v});const custom={};for(const c in rates)if(rates[c]!==DEF[c])custom[c]=rates[c];store.set('rates',custom);$('sheet').hidden=true;drawFx();$('note').textContent=rateNote()}
+
+// ---------- events ----------
+$('pad').addEventListener('click',e=>{const b=e.target.closest('.k');if(b)press(b.dataset.k)});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);renderPad()});
+$('selA').addEventListener('change',e=>{sA(e.target.value);drawFx()});
+$('selB').addEventListener('change',e=>{sB(e.target.value);drawFx()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;store.set('cat',cat);fxIn='0';fxDone=false;fillSel();drawFx();const nb=$('cats').querySelector('[aria-pressed=true]');nb&&nb.scrollIntoView&&nb.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
+$('rowA').addEventListener('click',e=>{if(!e.target.closest('select'))pick('A')});
+$('rowB').addEventListener('click',e=>{if(!e.target.closest('select'))pick('B')});
+$('swap').addEventListener('click',swap);
+$('rateBtn').addEventListener('click',openRates);
+$('done').addEventListener('click',closeRates);
+$('reset').addEventListener('click',()=>{rates=Object.assign({},DEF);store.set('rates',{});openRates();drawFx();$('note').textContent=rateNote();loadRates()});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeRates()});
+document.addEventListener('keydown',e=>{if(!$('sheet').hidden)return;const m={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Escape':'AC'};let k=m[e.key]||e.key;
+  if(mode==='fx'||mode==='un'){if(/^[\d.%]$/.test(k)||['×','÷','−','+','=','⌫','AC'].includes(k)){e.preventDefault();fxPress(k)}return}
+  if(/^[\d.+()%^!]$/.test(k)||['×','÷','−','=','⌫','AC'].includes(k)){e.preventDefault();if(k==='='||k==='⌫'||k==='AC')press(k);else{justEq&&/[\d.(]/.test(k)&&(expr='');justEq=false;expr+=k==='^'?'^':k;draw()}}});
+
+fillSel();renderPad();loadRates();addEventListener('online',loadRates);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!live||Date.now()-live.fetched>36e5))loadRates()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
