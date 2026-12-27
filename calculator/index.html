@@ -94,6 +94,11 @@ button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
 .k.zero{grid-column:span 2;justify-content:flex-start;padding-left:9%}
 .note{color:var(--mute);font-size:12px;text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note:empty{display:none}
+.note{display:flex;align-items:center;justify-content:center;gap:6px}
+.note span{overflow:hidden;text-overflow:ellipsis}
+.rf{background:none;color:var(--op);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;flex:none;transition:transform .6s}
+.rf.spin{animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <div class="pad" id="pad"></div>
 <p class="note" id="note"></p>
@@ -133,7 +138,12 @@ const store={get(k,d){try{const v=localStorage.getItem('calc.'+k);return v?JSON.
 let live=store.get('live',null);
 let DEF=Object.assign({},BASE,live?live.rates:{});
 let rates=Object.assign({},DEF,store.get('rates',{}));
-const rateNote=()=>{const c=Object.keys(store.get('rates',{})).length;if(c)return 'Using your edited rates';if(!live)return 'Approximate rates — connect to update';const t=new Date(live.fetched);return `Live rates (ECB) · ${live.date}${navigator.onLine?'':' · offline'}`};
+const pad2=n=>String(n).padStart(2,'0');
+const stamp=t=>{const d=new Date(t);return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const rateDay=s=>{const [y,m,d]=(s||'').split('-').map(Number);return d?`${d} ${MON[m-1]}`:''};
+const rateNote=()=>{const c=Object.keys(store.get('rates',{})).length;if(c)return 'Using your edited rates';if(!live)return 'Approximate rates';return `Last updated: ${stamp(live.fetched)} · ECB rates of ${rateDay(live.date)}`};
+function setNote(t){const n=$('note');if(mode!=='fx'){n.textContent=t;return}n.textContent='';const sp=document.createElement('span');sp.textContent=rateNote();const b=document.createElement('button');b.className='rf';b.id='rf';b.setAttribute('aria-label','Refresh rates');b.textContent='↻';n.append(sp,b)}
 let mode=store.get('mode','fx');
 let A=store.get('A','AUD'),B=store.get('B','EUR');
 let fxIn='0',active='A',fxDone=false;
@@ -179,7 +189,7 @@ function renderPad(){
   if(mode==='basic'){pad.lastElementChild.previousElementSibling.style.gridColumn='3'}
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
   const cv=mode==='fx'||mode==='un';$('fx').hidden=!cv;$('disp').classList.toggle('fxm',cv);$('expr').hidden=$('res').hidden=cv;$('cats').hidden=mode!=='un';$('rateBtn').disabled=mode==='un';if(cv){fxIn='0';fxDone=false;active='A';fillSel()}
-  $('note').textContent=mode==='un'?'AU sizes: cup 250 mL, tbsp 20 mL':mode==='fx'?rateNote():mode==='sci'?`Angles in ${deg?'degrees':'radians'}.`:'';
+  setNote(mode==='un'?'AU sizes: cup 250 mL, tbsp 20 mL':mode==='fx'?rateNote():mode==='sci'?`Angles in ${deg?'degrees':'radians'}.`:'');
   draw();fit();
 }
 
@@ -290,8 +300,8 @@ function openRates(){
   $('rinfo').textContent=live?`Value of 1 AUD in each currency. Live rates from the European Central Bank, ${live.date}. Edit any to match your bank or Wise; “Use live rates” undoes your edits.`:'Value of 1 AUD in each currency. Approximate rates — they update automatically when you are online.';
   $('sheet').hidden=false;
 }
-async function loadRates(){try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=AUD&symbols='+Object.keys(BASE).filter(c=>c!=='AUD').join(','),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.rates)return;live={date:j.date,rates:j.rates,fetched:Date.now()};store.set('live',live);DEF=Object.assign({},BASE,j.rates);rates=Object.assign({},DEF,store.get('rates',{}));if(mode==='fx'){$('note').textContent=rateNote();drawFx()}}catch(e){}}
-function closeRates(){document.querySelectorAll('#rlist input').forEach(i=>{const v=parseFloat(i.value);if(v>0)rates[i.id.slice(2)]=v});const custom={};for(const c in rates)if(rates[c]!==DEF[c])custom[c]=rates[c];store.set('rates',custom);$('sheet').hidden=true;drawFx();$('note').textContent=rateNote()}
+async function loadRates(){const b=$('rf');b&&b.classList.add('spin');try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=AUD&symbols='+Object.keys(BASE).filter(c=>c!=='AUD').join(','),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j.rates)throw 0;live={date:j.date,rates:j.rates,fetched:Date.now()};store.set('live',live);DEF=Object.assign({},BASE,j.rates);rates=Object.assign({},DEF,store.get('rates',{}));if(mode==='fx'){setNote();drawFx()}return true}catch(e){if(mode==='fx'){setNote();const sp=$('note').firstChild;if(sp)sp.textContent=(live?'Offline · ':'')+sp.textContent}return false}finally{const b2=$('rf');b2&&b2.classList.remove('spin')}}
+function closeRates(){document.querySelectorAll('#rlist input').forEach(i=>{const v=parseFloat(i.value);if(v>0)rates[i.id.slice(2)]=v});const custom={};for(const c in rates)if(rates[c]!==DEF[c])custom[c]=rates[c];store.set('rates',custom);$('sheet').hidden=true;drawFx();setNote()}
 
 // ---------- events ----------
 $('pad').addEventListener('click',e=>{const b=e.target.closest('.k');if(b)press(b.dataset.k)});
@@ -303,8 +313,9 @@ $('rowA').addEventListener('click',e=>{if(!e.target.closest('select'))pick('A')}
 $('rowB').addEventListener('click',e=>{if(!e.target.closest('select'))pick('B')});
 $('swap').addEventListener('click',swap);
 $('rateBtn').addEventListener('click',openRates);
+$('note').addEventListener('click',e=>{if(e.target.closest('#rf'))loadRates()});
 $('done').addEventListener('click',closeRates);
-$('reset').addEventListener('click',()=>{rates=Object.assign({},DEF);store.set('rates',{});openRates();drawFx();$('note').textContent=rateNote();loadRates()});
+$('reset').addEventListener('click',()=>{rates=Object.assign({},DEF);store.set('rates',{});openRates();drawFx();setNote();loadRates()});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeRates()});
 document.addEventListener('keydown',e=>{if(!$('sheet').hidden)return;const m={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Escape':'AC'};let k=m[e.key]||e.key;
   if(mode==='fx'||mode==='un'){if(/^[\d.%]$/.test(k)||['×','÷','−','+','=','⌫','AC'].includes(k)){e.preventDefault();fxPress(k)}return}
