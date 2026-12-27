@@ -142,7 +142,7 @@ const pad2=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const rateDay=s=>{const [y,m,d]=(s||'').split('-').map(Number);return d?`${d} ${MON[m-1]}`:''};
-const rateNote=()=>{const c=Object.keys(store.get('rates',{})).length;if(c)return 'Using your edited rates';if(!live)return 'Approximate rates';return `Last updated: ${stamp(live.fetched)} · ECB rates of ${rateDay(live.date)}`};
+const rateNote=()=>{const c=Object.keys(store.get('rates',{})).length;if(c)return 'Using your edited rates';if(!live)return 'Approximate rates';return `Last updated: ${stamp(live.fetched)}`};
 function setNote(t){const n=$('note');if(mode!=='fx'){n.textContent=t;return}n.textContent='';const sp=document.createElement('span');sp.textContent=rateNote();const b=document.createElement('button');b.className='rf';b.id='rf';b.setAttribute('aria-label','Refresh rates');b.textContent='↻';n.append(sp,b)}
 let mode=store.get('mode','fx');
 let A=store.get('A','AUD'),B=store.get('B','EUR');
